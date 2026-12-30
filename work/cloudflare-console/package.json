@@ -1,0 +1,17 @@
+{
+  "name": "gcp-vpn-console",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node test/worker.test.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply gcp-vpn-console --local",
+    "db:migrate:remote": "wrangler d1 migrations apply gcp-vpn-console --remote",
+    "types": "wrangler types"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

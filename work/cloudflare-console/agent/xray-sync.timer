@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Xray-core Zero-Port Sync every 120 seconds
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=120s
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

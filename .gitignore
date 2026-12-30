@@ -1,2 +1,26 @@
+# Dependencies & build outputs
+node_modules/
 dist/
-site.tar.gz
+.wrangler/
+__pycache__/
+*.pyc
+
+# Local archives, outputs & logs
+outputs/
+*.tar.gz
+*.zip
+*.log
+
+# Secrets & credentials (never commit)
+.env
+.env.*
+.dev.vars
+*.pem
+*.key
+*_accessKeys*.csv
+*-sa.json
+*service-account*.json
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db

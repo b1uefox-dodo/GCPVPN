@@ -1,0 +1,14 @@
+[Unit]
+Description=Xray-core Zero-Port Sync Agent
+After=network-online.target xray.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/xray-sync/xray-sync.py --env-file /etc/xray-sync.env
+TimeoutStartSec=45
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

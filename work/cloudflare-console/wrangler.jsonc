@@ -1,0 +1,64 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "node-check",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "routes": [
+    { "pattern": "node-check.sddodo.de5.net", "custom_domain": true }
+  ],
+  "vars": {
+    "BILLING_TIMEZONE": "Asia/Shanghai",
+    "PROFILE_NAME": "GCP-Nodes",
+    "AGENT_SYNC_INTERVAL_SEC": "120",
+    "SESSION_TTL_SECONDS": "43200",
+    "GCP_NODE_1_META": "{\"id\":\"node1\",\"name\":\"节点 1 · 美西 · hongweidai86\",\"project\":\"tongshe\",\"zone\":\"us-west1-b\",\"vm\":\"vps-ai-node\",\"region\":\"Google Cloud · 俄勒冈 · hongweidai86 (免费200G)\",\"tag\":\"GCP-美西-01\",\"limitGiB\":195,\"grpcPort\":8444}",
+    "GCP_NODE_2_META": "{\"id\":\"node2\",\"name\":\"节点 2 · 美西 · xixiaodu688\",\"project\":\"project-70fd59da-ac93-48f3-8b2\",\"zone\":\"us-west1-b\",\"vm\":\"vps-ai-node-2\",\"region\":\"Google Cloud · 俄勒冈 · xixiaodu688 (免费200G)\",\"tag\":\"GCP-美西-02\",\"limitGiB\":195,\"grpcPort\":8444}",
+    "GCP_NODE_3_META": "{\"id\":\"node3\",\"name\":\"节点 3 · 东京 · hongweidai86\",\"project\":\"tongshe\",\"zone\":\"asia-northeast1-b\",\"vm\":\"vps-ai-node-jp\",\"region\":\"Google Cloud · 东京 · hongweidai86 (高级)\",\"tag\":\"GCP-东京-03\",\"limitGiB\":550,\"grpcPort\":8444}",
+    "GCP_NODE_4_META": "{\"id\":\"node4\",\"name\":\"节点 4 · 美西 · sddodo\",\"project\":\"gen-lang-client-0582924113\",\"zone\":\"us-west1-a\",\"vm\":\"instance-20260922-071122\",\"region\":\"Google Cloud · 俄勒冈 · sddodo (免费200G)\",\"tag\":\"GCP-美西-04\",\"limitGiB\":195,\"grpcPort\":8444}",
+    "GCP_NODE_5_META": "{\"id\":\"node5\",\"name\":\"节点 5 · 台湾 · xixiaodu688\",\"project\":\"project-70fd59da-ac93-48f3-8b2\",\"zone\":\"asia-east1-b\",\"vm\":\"vps-ai-node-tw\",\"region\":\"Google Cloud · 台湾 · xixiaodu688 (标准200G)\",\"tag\":\"GCP-台湾-05\",\"limitGiB\":195,\"grpcPort\":8444}",
+    "GCP_NODE_6_META": "{\"id\":\"node6\",\"name\":\"节点 6 · 香港 · xixiaodu688\",\"project\":\"project-70fd59da-ac93-48f3-8b2\",\"zone\":\"asia-east2-a\",\"vm\":\"vps-ai-node-hk\",\"region\":\"Google Cloud · 香港 · xixiaodu688 (标准200G)\",\"tag\":\"GCP-香港-06\",\"limitGiB\":195,\"grpcPort\":8444}",
+    "GCP_NODE_7_META": "{\"id\":\"node7\",\"name\":\"节点 7 · 韩国 · xixiaodu688\",\"project\":\"project-70fd59da-ac93-48f3-8b2\",\"zone\":\"asia-northeast3-a\",\"vm\":\"vps-ai-node-kr\",\"region\":\"Google Cloud · 韩国 · xixiaodu688 (标准200G)\",\"tag\":\"GCP-韩国-07\",\"limitGiB\":195,\"grpcPort\":8444}",
+    "GCP_NODE_8_META": "{\"id\":\"node8\",\"name\":\"节点 8 · 新加坡 · hongweidai86\",\"project\":\"tongshe\",\"zone\":\"asia-southeast1-b\",\"vm\":\"vps-ai-node-sg\",\"region\":\"Google Cloud · 新加坡 · hongweidai86 (高级)\",\"tag\":\"GCP-新加坡-08\",\"limitGiB\":550,\"grpcPort\":8444}",
+    "GCP_NODE_9_META": "{\"id\":\"node9\",\"name\":\"节点 9 · 新加坡 · xixiaodu688\",\"project\":\"project-70fd59da-ac93-48f3-8b2\",\"zone\":\"asia-southeast1-b\",\"vm\":\"vps-ai-node-sg\",\"region\":\"Google Cloud · 新加坡 · xixiaodu688 (高级)\",\"tag\":\"GCP-新加坡-09\",\"limitGiB\":550,\"grpcPort\":8444}",
+    "GCP_NODE_10_META": "{\"id\":\"ipfoxy1\",\"name\":\"家宽 1 · AWS 新加坡 · IPFoxy\",\"region\":\"AWS Lightsail · 新加坡 · IPFoxy 家宽出口\",\"tag\":\"AWS-新加坡-家宽\",\"limitGiB\":1000,\"role\":\"ipfoxy\",\"private\":true,\"staticIp\":\"3.1.134.85\"}",
+    "GCP_NODE_11_META": "{\"id\":\"ipfoxy2\",\"name\":\"家宽 2 · GCP 新加坡08 · IPFoxy\",\"region\":\"GCP 新加坡08 · IPFoxy 家宽备用\",\"tag\":\"GCP-新加坡08-家宽\",\"limitGiB\":550,\"role\":\"ipfoxy\",\"private\":true,\"ipFromNode\":\"node8\"}",
+    "GCP_NODE_12_META": "{\"id\":\"ipfoxy3\",\"name\":\"家宽 3 · GCP 新加坡09 · IPFoxy\",\"region\":\"GCP 新加坡09 · IPFoxy 家宽备用\",\"tag\":\"GCP-新加坡09-家宽\",\"limitGiB\":550,\"role\":\"ipfoxy\",\"private\":true,\"ipFromNode\":\"node9\"}",
+    "GCP_NODE_13_META": "{\"id\":\"aws_sg\",\"name\":\"AWS 1 · 新加坡直出 · 2TB\",\"region\":\"AWS Lightsail · 新加坡 · 日常直出 (2TB)\",\"tag\":\"AWS-新加坡-直出\",\"limitGiB\":2048,\"private\":true,\"staticIp\":\"3.1.134.85\"}",
+    "GCP_NODE_14_META": "{\"id\":\"aws_jp\",\"name\":\"AWS 2 · 东京直出 · 2TB\",\"region\":\"AWS Lightsail · 东京 · 日常直出 (2TB)\",\"tag\":\"AWS-东京-直出\",\"limitGiB\":2048,\"private\":true,\"staticIp\":\"57.181.233.122\"}",
+    "GCP_NODE_15_META": "{\"id\":\"ipfoxy4\",\"name\":\"家宽 4 · AWS 东京 · IPFoxy\",\"region\":\"AWS Lightsail · 东京 · IPFoxy 家宽备用\",\"tag\":\"AWS-东京-家宽\",\"limitGiB\":2048,\"role\":\"ipfoxy\",\"private\":true,\"staticIp\":\"57.181.233.122\"}"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gcp-vpn-console",
+      "database_id": "1bd5a6d9-a8c5-4275-b28a-1ef93f756299",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LOGIN_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 }
+    },
+    {
+      "name": "SUB_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ]
+}
