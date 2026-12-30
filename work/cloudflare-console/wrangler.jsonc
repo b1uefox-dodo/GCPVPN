@@ -38,8 +38,8 @@
     "GCP_NODE_11_META": "{\"id\":\"ipfoxy2\",\"name\":\"家宽 2 · GCP 新加坡08 · IPFoxy\",\"region\":\"GCP 新加坡08 · IPFoxy 家宽备用\",\"tag\":\"GCP-新加坡08-家宽\",\"limitGiB\":550,\"role\":\"ipfoxy\",\"private\":true,\"ipFromNode\":\"node8\"}",
     "GCP_NODE_12_META": "{\"id\":\"ipfoxy3\",\"name\":\"家宽 3 · GCP 新加坡09 · IPFoxy\",\"region\":\"GCP 新加坡09 · IPFoxy 家宽备用\",\"tag\":\"GCP-新加坡09-家宽\",\"limitGiB\":550,\"role\":\"ipfoxy\",\"private\":true,\"ipFromNode\":\"node9\"}",
     "GCP_NODE_13_META": "{\"id\":\"aws_sg\",\"name\":\"AWS 1 · 新加坡直出 · 2TB\",\"region\":\"AWS Lightsail · 新加坡 · 日常直出 (2TB)\",\"tag\":\"AWS-新加坡-直出\",\"limitGiB\":2048,\"private\":true,\"staticIp\":\"3.1.134.85\",\"staticIpv6\":\"2406:da18:1b7d:7700:f5b3:fa62:825:414d\"}",
-    "GCP_NODE_14_META": "{\"id\":\"aws_jp\",\"name\":\"AWS 2 · 东京直出 · 2TB\",\"region\":\"AWS Lightsail · 东京 · 日常直出 (2TB)\",\"tag\":\"AWS-东京-直出\",\"limitGiB\":2048,\"private\":true,\"staticIp\":\"57.181.233.122\"}",
-    "GCP_NODE_15_META": "{\"id\":\"ipfoxy4\",\"name\":\"家宽 4 · AWS 东京 · IPFoxy\",\"region\":\"AWS Lightsail · 东京 · IPFoxy 家宽备用\",\"tag\":\"AWS-东京-家宽\",\"limitGiB\":2048,\"role\":\"ipfoxy\",\"private\":true,\"staticIp\":\"57.181.233.122\"}"
+    "GCP_NODE_14_META": "{\"id\":\"aws_jp\",\"name\":\"AWS 2 · 东京直出 · 2TB\",\"region\":\"AWS Lightsail · 东京 · 日常直出 (2TB)\",\"tag\":\"AWS-东京-直出\",\"limitGiB\":2048,\"private\":true,\"staticIp\":\"57.181.233.122\",\"staticIpv6\":\"2406:da14:9d:8b00:fa3e:9f96:609c:7587\"}",
+    "GCP_NODE_15_META": "{\"id\":\"ipfoxy4\",\"name\":\"家宽 4 · AWS 东京 · IPFoxy\",\"region\":\"AWS Lightsail · 东京 · IPFoxy 家宽备用\",\"tag\":\"AWS-东京-家宽\",\"limitGiB\":2048,\"role\":\"ipfoxy\",\"private\":true,\"staticIp\":\"57.181.233.122\",\"staticIpv6\":\"2406:da14:9d:8b00:fa3e:9f96:609c:7587\"}"
   },
   "d1_databases": [
     {
