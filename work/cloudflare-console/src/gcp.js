@@ -38,6 +38,7 @@ function buildNode(id, idx, defaults, meta, saRaw, vpnRaw) {
         ? false
         : true;
   const staticIp = meta?.staticIp ? String(meta.staticIp).trim() : null;
+  const staticIpv6 = meta?.staticIpv6 ? String(meta.staticIpv6).trim() : null;
   const ipFromNode = meta?.ipFromNode ? String(meta.ipFromNode).trim() : null;
   return {
     id,
@@ -53,6 +54,7 @@ function buildNode(id, idx, defaults, meta, saRaw, vpnRaw) {
     role,
     defaultEnabled,
     staticIp,
+    staticIpv6,
     ipFromNode,
     sa,
     vpn,
@@ -323,6 +325,11 @@ export async function performNodeAction(node, action) {
   };
 }
 
+function formatUriHost(ip) {
+  const s = String(ip || '').trim();
+  return s.includes(':') && !s.startsWith('[') ? `[${s}]` : s;
+}
+
 export function buildVlessUri(vpnConfig, ip, uuid, displayTag) {
   const port = Number(vpnConfig?.port || 8443);
   const actualUuid = uuid || vpnConfig?.uuid || '';
@@ -332,7 +339,7 @@ export function buildVlessUri(vpnConfig, ip, uuid, displayTag) {
   const pbk = vpnConfig?.public_key || '';
   const sid = vpnConfig?.short_id || '';
   const tag = displayTag || vpnConfig?.tag || 'GCP-Node';
-  return `vless://${encodeURIComponent(actualUuid)}@${ip}:${port}?encryption=none&flow=${encodeURIComponent(flow)}&security=reality&sni=${encodeURIComponent(sni)}&fp=${encodeURIComponent(fp)}&pbk=${encodeURIComponent(pbk)}&sid=${encodeURIComponent(sid)}&type=tcp#${encodeURIComponent(tag)}`;
+  return `vless://${encodeURIComponent(actualUuid)}@${formatUriHost(ip)}:${port}?encryption=none&flow=${encodeURIComponent(flow)}&security=reality&sni=${encodeURIComponent(sni)}&fp=${encodeURIComponent(fp)}&pbk=${encodeURIComponent(pbk)}&sid=${encodeURIComponent(sid)}&type=tcp#${encodeURIComponent(tag)}`;
 }
 
 export function buildVlessGrpcUri(vpnConfig, ip, uuid, displayTag, grpcPort, grpcServiceName = 'grpc') {
@@ -344,7 +351,7 @@ export function buildVlessGrpcUri(vpnConfig, ip, uuid, displayTag, grpcPort, grp
   const sid = vpnConfig?.short_id || '';
   const svc = grpcServiceName || vpnConfig?.grpc_service_name || 'grpc';
   const tag = displayTag || `${vpnConfig?.tag || 'GCP-Node'}-H2`;
-  return `vless://${encodeURIComponent(actualUuid)}@${ip}:${port}?encryption=none&security=reality&sni=${encodeURIComponent(sni)}&fp=${encodeURIComponent(fp)}&pbk=${encodeURIComponent(pbk)}&sid=${encodeURIComponent(sid)}&type=grpc&serviceName=${encodeURIComponent(svc)}&mode=gun#${encodeURIComponent(tag)}`;
+  return `vless://${encodeURIComponent(actualUuid)}@${formatUriHost(ip)}:${port}?encryption=none&security=reality&sni=${encodeURIComponent(sni)}&fp=${encodeURIComponent(fp)}&pbk=${encodeURIComponent(pbk)}&sid=${encodeURIComponent(sid)}&type=grpc&serviceName=${encodeURIComponent(svc)}&mode=gun#${encodeURIComponent(tag)}`;
 }
 
 export function buildHysteria2Uri(vpnConfig, ip, displayTag) {
@@ -359,5 +366,5 @@ export function buildHysteria2Uri(vpnConfig, ip, displayTag) {
     params.set('obfs', obfs);
     if (obfsPass) params.set('obfs-password', obfsPass);
   }
-  return `hysteria2://${encodeURIComponent(pass)}@${ip}:${port}/?${params.toString()}#${encodeURIComponent(tag)}`;
+  return `hysteria2://${encodeURIComponent(pass)}@${formatUriHost(ip)}:${port}/?${params.toString()}#${encodeURIComponent(tag)}`;
 }

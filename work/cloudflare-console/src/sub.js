@@ -27,8 +27,9 @@ function sortIpfoxyProxyNames(names) {
   const rank = (name) => {
     const isAws = /^AWS/i.test(name) ? 0 : 1;
     const isSg = /新加坡|SG/i.test(name) ? 0 : 1;
-    const isHy2 = /-Hy2$/i.test(name) ? 0 : 1;
-    return isAws * 4 + isSg * 2 + isHy2;
+    const isV6 = /-v6$/i.test(name) ? 0 : 1;
+    const isHy2 = /-Hy2(?:-v6)?$/i.test(name) ? 0 : 1;
+    return isAws * 8 + isSg * 4 + isV6 * 2 + isHy2;
   };
   return [...names].sort((a, b) => rank(a) - rank(b));
 }
@@ -48,63 +49,69 @@ function renderClashYaml(entries) {
     const vpn = envNode.vpn;
     const baseName = dbNode.tag || envNode.tag || dbNode.name || dbNode.id;
     const isIpfoxy = envNode.role === 'ipfoxy';
-    const vlessName = isIpfoxy ? `${baseName}-Vision` : baseName;
     const targetList = isIpfoxy ? ipfoxyProxyNames : generalProxyNames;
-
-    targetList.push(vlessName);
-    lines.push(`  - name: ${yamlStr(vlessName)}`);
-    lines.push('    type: vless');
-    lines.push(`    server: ${yamlStr(ip)}`);
-    lines.push(`    port: ${Number(vpn.port || 8443)}`);
-    lines.push(`    uuid: ${yamlStr(uuid)}`);
-    lines.push('    network: tcp');
-    lines.push('    tls: true');
-    lines.push('    udp: true');
-    lines.push(`    flow: ${yamlStr(vpn.flow || 'xtls-rprx-vision')}`);
-    lines.push(`    servername: ${yamlStr(vpn.sni || '')}`);
-    lines.push(`    client-fingerprint: ${yamlStr(vpn.fp || 'chrome')}`);
-    lines.push('    reality-opts:');
-    lines.push(`      public-key: ${yamlStr(vpn.public_key || '')}`);
-    lines.push(`      short-id: ${yamlStr(vpn.short_id || '')}`);
-
-    if (vpn.hy2_port && vpn.hy2_password) {
-      const hy2Name = `${baseName}-Hy2`;
-      targetList.push(hy2Name);
-      lines.push(`  - name: ${yamlStr(hy2Name)}`);
-      lines.push('    type: hysteria2');
-      lines.push(`    server: ${yamlStr(ip)}`);
-      lines.push(`    port: ${Number(vpn.hy2_port)}`);
-      lines.push(`    password: ${yamlStr(vpn.hy2_password)}`);
-      if (vpn.hy2_up) lines.push(`    up: ${yamlStr(vpn.hy2_up)}`);
-      if (vpn.hy2_down) lines.push(`    down: ${yamlStr(vpn.hy2_down)}`);
-      if (vpn.hy2_obfs) {
-        lines.push(`    obfs: ${yamlStr(vpn.hy2_obfs)}`);
-        if (vpn.hy2_obfs_password) {
-          lines.push(`    obfs-password: ${yamlStr(vpn.hy2_obfs_password)}`);
-        }
-      }
-      lines.push(`    sni: ${yamlStr(vpn.hy2_sni || 'www.bing.com')}`);
-      lines.push('    skip-cert-verify: true');
-    }
-
-    if (!isIpfoxy && envNode.grpcPort) {
-      const h2Name = `${baseName}-H2`;
-      targetList.push(h2Name);
-      lines.push(`  - name: ${yamlStr(h2Name)}`);
+    const appendClashHost = (hostIp, suffix) => {
+      const vlessName = isIpfoxy ? `${baseName}-Vision${suffix}` : `${baseName}${suffix}`;
+      targetList.push(vlessName);
+      lines.push(`  - name: ${yamlStr(vlessName)}`);
       lines.push('    type: vless');
-      lines.push(`    server: ${yamlStr(ip)}`);
-      lines.push(`    port: ${Number(envNode.grpcPort)}`);
+      lines.push(`    server: ${yamlStr(hostIp)}`);
+      lines.push(`    port: ${Number(vpn.port || 8443)}`);
       lines.push(`    uuid: ${yamlStr(uuid)}`);
-      lines.push('    network: grpc');
+      lines.push('    network: tcp');
       lines.push('    tls: true');
       lines.push('    udp: true');
+      lines.push(`    flow: ${yamlStr(vpn.flow || 'xtls-rprx-vision')}`);
       lines.push(`    servername: ${yamlStr(vpn.sni || '')}`);
       lines.push(`    client-fingerprint: ${yamlStr(vpn.fp || 'chrome')}`);
       lines.push('    reality-opts:');
       lines.push(`      public-key: ${yamlStr(vpn.public_key || '')}`);
       lines.push(`      short-id: ${yamlStr(vpn.short_id || '')}`);
-      lines.push('    grpc-opts:');
-      lines.push(`      grpc-service-name: ${yamlStr(envNode.grpcServiceName || 'grpc')}`);
+
+      if (vpn.hy2_port && vpn.hy2_password) {
+        const hy2Name = `${baseName}-Hy2${suffix}`;
+        targetList.push(hy2Name);
+        lines.push(`  - name: ${yamlStr(hy2Name)}`);
+        lines.push('    type: hysteria2');
+        lines.push(`    server: ${yamlStr(hostIp)}`);
+        lines.push(`    port: ${Number(vpn.hy2_port)}`);
+        lines.push(`    password: ${yamlStr(vpn.hy2_password)}`);
+        if (vpn.hy2_up) lines.push(`    up: ${yamlStr(vpn.hy2_up)}`);
+        if (vpn.hy2_down) lines.push(`    down: ${yamlStr(vpn.hy2_down)}`);
+        if (vpn.hy2_obfs) {
+          lines.push(`    obfs: ${yamlStr(vpn.hy2_obfs)}`);
+          if (vpn.hy2_obfs_password) {
+            lines.push(`    obfs-password: ${yamlStr(vpn.hy2_obfs_password)}`);
+          }
+        }
+        lines.push(`    sni: ${yamlStr(vpn.hy2_sni || 'www.bing.com')}`);
+        lines.push('    skip-cert-verify: true');
+      }
+
+      if (!isIpfoxy && envNode.grpcPort) {
+        const h2Name = `${baseName}-H2${suffix}`;
+        targetList.push(h2Name);
+        lines.push(`  - name: ${yamlStr(h2Name)}`);
+        lines.push('    type: vless');
+        lines.push(`    server: ${yamlStr(hostIp)}`);
+        lines.push(`    port: ${Number(envNode.grpcPort)}`);
+        lines.push(`    uuid: ${yamlStr(uuid)}`);
+        lines.push('    network: grpc');
+        lines.push('    tls: true');
+        lines.push('    udp: true');
+        lines.push(`    servername: ${yamlStr(vpn.sni || '')}`);
+        lines.push(`    client-fingerprint: ${yamlStr(vpn.fp || 'chrome')}`);
+        lines.push('    reality-opts:');
+        lines.push(`      public-key: ${yamlStr(vpn.public_key || '')}`);
+        lines.push(`      short-id: ${yamlStr(vpn.short_id || '')}`);
+        lines.push('    grpc-opts:');
+        lines.push(`      grpc-service-name: ${yamlStr(envNode.grpcServiceName || 'grpc')}`);
+      }
+    };
+
+    appendClashHost(ip, '');
+    if (envNode.staticIpv6) {
+      appendClashHost(envNode.staticIpv6, '-v6');
     }
   }
 
@@ -347,22 +354,28 @@ export async function handleSubscription(req, env, url, rawToken) {
   for (const { dbNode, envNode, ip, uuid } of deliverable) {
     const baseTag = dbNode.tag || envNode.tag || dbNode.name;
     const isIpfoxy = envNode.role === 'ipfoxy';
-    const vlessTag = isIpfoxy ? `${baseTag}-Vision` : baseTag;
-    uris.push(buildVlessUri(envNode.vpn, ip, uuid, vlessTag));
-    if (envNode.vpn.hy2_port && envNode.vpn.hy2_password) {
-      uris.push(buildHysteria2Uri(envNode.vpn, ip, `${baseTag}-Hy2`));
-    }
-    if (!isIpfoxy && envNode.grpcPort) {
-      uris.push(
-        buildVlessGrpcUri(
-          envNode.vpn,
-          ip,
-          uuid,
-          `${baseTag}-H2`,
-          envNode.grpcPort,
-          envNode.grpcServiceName,
-        ),
-      );
+    const appendUris = (hostIp, suffix) => {
+      const vlessTag = isIpfoxy ? `${baseTag}-Vision${suffix}` : `${baseTag}${suffix}`;
+      uris.push(buildVlessUri(envNode.vpn, hostIp, uuid, vlessTag));
+      if (envNode.vpn.hy2_port && envNode.vpn.hy2_password) {
+        uris.push(buildHysteria2Uri(envNode.vpn, hostIp, `${baseTag}-Hy2${suffix}`));
+      }
+      if (!isIpfoxy && envNode.grpcPort) {
+        uris.push(
+          buildVlessGrpcUri(
+            envNode.vpn,
+            hostIp,
+            uuid,
+            `${baseTag}-H2${suffix}`,
+            envNode.grpcPort,
+            envNode.grpcServiceName,
+          ),
+        );
+      }
+    };
+    appendUris(ip, '');
+    if (envNode.staticIpv6) {
+      appendUris(envNode.staticIpv6, '-v6');
     }
   }
   const rawBody = uris.join('\n');
