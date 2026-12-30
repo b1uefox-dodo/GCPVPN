@@ -40,6 +40,7 @@ function renderClashYaml(entries) {
     'allow-lan: false',
     'mode: rule',
     'log-level: info',
+    'ipv6: true',
     'proxies:',
   ];
 
@@ -51,12 +52,14 @@ function renderClashYaml(entries) {
     const isIpfoxy = envNode.role === 'ipfoxy';
     const targetList = isIpfoxy ? ipfoxyProxyNames : generalProxyNames;
     const appendClashHost = (hostIp, suffix) => {
+      const isV6Host = String(hostIp || '').includes(':');
       const vlessName = isIpfoxy ? `${baseName}-Vision${suffix}` : `${baseName}${suffix}`;
       targetList.push(vlessName);
       lines.push(`  - name: ${yamlStr(vlessName)}`);
       lines.push('    type: vless');
       lines.push(`    server: ${yamlStr(hostIp)}`);
       lines.push(`    port: ${Number(vpn.port || 8443)}`);
+      if (isV6Host) lines.push('    ip-version: ipv6');
       lines.push(`    uuid: ${yamlStr(uuid)}`);
       lines.push('    network: tcp');
       lines.push('    tls: true');
@@ -75,6 +78,7 @@ function renderClashYaml(entries) {
         lines.push('    type: hysteria2');
         lines.push(`    server: ${yamlStr(hostIp)}`);
         lines.push(`    port: ${Number(vpn.hy2_port)}`);
+        if (isV6Host) lines.push('    ip-version: ipv6');
         lines.push(`    password: ${yamlStr(vpn.hy2_password)}`);
         if (vpn.hy2_up) lines.push(`    up: ${yamlStr(vpn.hy2_up)}`);
         if (vpn.hy2_down) lines.push(`    down: ${yamlStr(vpn.hy2_down)}`);
