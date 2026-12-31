@@ -34,6 +34,129 @@ function sortIpfoxyProxyNames(names) {
   return [...names].sort((a, b) => rank(a) - rank(b));
 }
 
+const HEALTH_CHECK_URL = 'http://cp.cloudflare.com/generate_204';
+
+function isHy2ProxyName(name) {
+  return /-Hy2(?:-v6)?$/i.test(name);
+}
+
+function buildIpfoxyRegionalGroups(orderedIpfoxyNames) {
+  const sgNames = [];
+  const jpNames = [];
+  const otherNames = [];
+  for (const name of orderedIpfoxyNames) {
+    if (/新加坡|SG/i.test(name)) {
+      sgNames.push(name);
+    } else if (/东京|日本|JP|Tokyo/i.test(name)) {
+      jpNames.push(name);
+    } else {
+      otherNames.push(name);
+    }
+  }
+
+  const extraGroupLines = [];
+  const topCandidates = [];
+  const selectorShortcuts = [];
+
+  const pushRegion = (groupLabel, names, isPrimary) => {
+    if (names.length === 0) return;
+    topCandidates.push(groupLabel);
+    selectorShortcuts.push(groupLabel);
+
+    const hy2Names = names.filter(isHy2ProxyName);
+    const visionNames = names.filter((n) => !isHy2ProxyName(n));
+
+    if (hy2Names.length > 0 && visionNames.length > 0) {
+      const hy2Target = hy2Names.length > 1 ? `${groupLabel}-Hy2` : hy2Names[0];
+      const visionTarget = visionNames.length > 1 ? `${groupLabel}-Vision` : visionNames[0];
+
+      extraGroupLines.push(`  - name: ${yamlStr(groupLabel)}`);
+      extraGroupLines.push('    type: fallback');
+      extraGroupLines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+      extraGroupLines.push('    interval: 60');
+      if (isPrimary) extraGroupLines.push('    lazy: false');
+      extraGroupLines.push('    proxies:');
+      extraGroupLines.push(`      - ${yamlStr(hy2Target)}`);
+      extraGroupLines.push(`      - ${yamlStr(visionTarget)}`);
+
+      if (hy2Names.length > 1) {
+        extraGroupLines.push(`  - name: ${yamlStr(hy2Target)}`);
+        extraGroupLines.push('    type: url-test');
+        extraGroupLines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+        extraGroupLines.push(`    interval: ${isPrimary ? 60 : 120}`);
+        extraGroupLines.push('    tolerance: 25');
+        if (isPrimary) extraGroupLines.push('    lazy: false');
+        extraGroupLines.push('    proxies:');
+        for (const n of hy2Names) extraGroupLines.push(`      - ${yamlStr(n)}`);
+      }
+
+      if (visionNames.length > 1) {
+        extraGroupLines.push(`  - name: ${yamlStr(visionTarget)}`);
+        extraGroupLines.push('    type: url-test');
+        extraGroupLines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+        extraGroupLines.push(`    interval: ${isPrimary ? 120 : 180}`);
+        extraGroupLines.push('    tolerance: 30');
+        extraGroupLines.push('    proxies:');
+        for (const n of visionNames) extraGroupLines.push(`      - ${yamlStr(n)}`);
+      }
+    } else {
+      extraGroupLines.push(`  - name: ${yamlStr(groupLabel)}`);
+      extraGroupLines.push('    type: url-test');
+      extraGroupLines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+      extraGroupLines.push(`    interval: ${isPrimary ? 60 : 120}`);
+      extraGroupLines.push('    tolerance: 25');
+      if (isPrimary) extraGroupLines.push('    lazy: false');
+      extraGroupLines.push('    proxies:');
+      for (const n of names) extraGroupLines.push(`      - ${yamlStr(n)}`);
+    }
+  };
+
+  pushRegion('家宽-新加坡', sgNames, true);
+  pushRegion('家宽-东京', jpNames, false);
+  for (const other of otherNames) topCandidates.push(other);
+
+  return { topCandidates, selectorShortcuts, extraGroupLines };
+}
+
+function appendGeneralAutoGroups(lines, generalProxyNames, generalHy2Names, generalVisionNames) {
+  if (generalHy2Names.length > 0 && generalVisionNames.length > 0) {
+    lines.push('  - name: "AUTO"');
+    lines.push('    type: fallback');
+    lines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+    lines.push('    interval: 60');
+    lines.push('    lazy: false');
+    lines.push('    proxies:');
+    lines.push('      - "AUTO-HY2"');
+    lines.push('      - "AUTO-VISION"');
+
+    lines.push('  - name: "AUTO-HY2"');
+    lines.push('    type: url-test');
+    lines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+    lines.push('    interval: 60');
+    lines.push('    tolerance: 25');
+    lines.push('    lazy: false');
+    lines.push('    proxies:');
+    for (const name of generalHy2Names) lines.push(`      - ${yamlStr(name)}`);
+
+    lines.push('  - name: "AUTO-VISION"');
+    lines.push('    type: url-test');
+    lines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+    lines.push('    interval: 120');
+    lines.push('    tolerance: 30');
+    lines.push('    proxies:');
+    for (const name of generalVisionNames) lines.push(`      - ${yamlStr(name)}`);
+  } else {
+    lines.push('  - name: "AUTO"');
+    lines.push('    type: url-test');
+    lines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+    lines.push('    interval: 60');
+    lines.push('    tolerance: 25');
+    lines.push('    lazy: false');
+    lines.push('    proxies:');
+    for (const name of generalProxyNames) lines.push(`      - ${yamlStr(name)}`);
+  }
+}
+
 function renderClashYaml(entries) {
   const lines = [
     'mixed-port: 7890',
@@ -45,6 +168,8 @@ function renderClashYaml(entries) {
   ];
 
   const generalProxyNames = [];
+  const generalHy2Names = [];
+  const generalVisionNames = [];
   const ipfoxyProxyNames = [];
   for (const { dbNode, envNode, ip, uuid } of entries) {
     const vpn = envNode.vpn;
@@ -55,6 +180,7 @@ function renderClashYaml(entries) {
       const isV6Host = String(hostIp || '').includes(':');
       const vlessName = isIpfoxy ? `${baseName}-Vision${suffix}` : `${baseName}${suffix}`;
       targetList.push(vlessName);
+      if (!isIpfoxy) generalVisionNames.push(vlessName);
       lines.push(`  - name: ${yamlStr(vlessName)}`);
       lines.push('    type: vless');
       lines.push(`    server: ${yamlStr(hostIp)}`);
@@ -70,10 +196,12 @@ function renderClashYaml(entries) {
       lines.push('    reality-opts:');
       lines.push(`      public-key: ${yamlStr(vpn.public_key || '')}`);
       lines.push(`      short-id: ${yamlStr(vpn.short_id || '')}`);
+      lines.push('      support-x25519mlkem768: true');
 
       if (vpn.hy2_port && vpn.hy2_password) {
         const hy2Name = `${baseName}-Hy2${suffix}`;
         targetList.push(hy2Name);
+        if (!isIpfoxy) generalHy2Names.push(hy2Name);
         lines.push(`  - name: ${yamlStr(hy2Name)}`);
         lines.push('    type: hysteria2');
         lines.push(`    server: ${yamlStr(hostIp)}`);
@@ -95,10 +223,12 @@ function renderClashYaml(entries) {
       if (!isIpfoxy && envNode.grpcPort) {
         const h2Name = `${baseName}-H2${suffix}`;
         targetList.push(h2Name);
+        generalVisionNames.push(h2Name);
         lines.push(`  - name: ${yamlStr(h2Name)}`);
         lines.push('    type: vless');
         lines.push(`    server: ${yamlStr(hostIp)}`);
         lines.push(`    port: ${Number(envNode.grpcPort)}`);
+        if (isV6Host) lines.push('    ip-version: ipv6');
         lines.push(`    uuid: ${yamlStr(uuid)}`);
         lines.push('    network: grpc');
         lines.push('    tls: true');
@@ -108,6 +238,7 @@ function renderClashYaml(entries) {
         lines.push('    reality-opts:');
         lines.push(`      public-key: ${yamlStr(vpn.public_key || '')}`);
         lines.push(`      short-id: ${yamlStr(vpn.short_id || '')}`);
+        lines.push('      support-x25519mlkem768: true');
         lines.push('    grpc-opts:');
         lines.push(`      grpc-service-name: ${yamlStr(envNode.grpcServiceName || 'grpc')}`);
       }
@@ -122,6 +253,8 @@ function renderClashYaml(entries) {
   const orderedIpfoxyNames = sortIpfoxyProxyNames(ipfoxyProxyNames);
   const hasGeneral = generalProxyNames.length > 0;
   const hasIpfoxy = orderedIpfoxyNames.length > 0;
+  const hasDualGeneralLayers = generalHy2Names.length > 0 && generalVisionNames.length > 0;
+  const ipfoxyGroups = hasIpfoxy ? buildIpfoxyRegionalGroups(orderedIpfoxyNames) : null;
 
   if (hasGeneral && hasIpfoxy) {
     lines.push('proxy-groups:');
@@ -129,56 +262,59 @@ function renderClashYaml(entries) {
     lines.push('    type: select');
     lines.push('    proxies:');
     lines.push('      - "AUTO"');
+    if (hasDualGeneralLayers) {
+      lines.push('      - "AUTO-HY2"');
+      lines.push('      - "AUTO-VISION"');
+    }
     for (const name of generalProxyNames) lines.push(`      - ${yamlStr(name)}`);
     lines.push('  - name: "CLAUDE"');
     lines.push('    type: select');
     lines.push('    proxies:');
     lines.push('      - "CLAUDE-AUTO"');
+    for (const sc of ipfoxyGroups.selectorShortcuts) lines.push(`      - ${yamlStr(sc)}`);
     for (const name of orderedIpfoxyNames) lines.push(`      - ${yamlStr(name)}`);
     lines.push('  - name: "CLAUDE-AUTO"');
     lines.push('    type: fallback');
-    lines.push('    url: "http://cp.cloudflare.com/generate_204"');
-    lines.push('    interval: 120');
+    lines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+    lines.push('    interval: 60');
+    lines.push('    lazy: false');
     lines.push('    proxies:');
-    for (const name of orderedIpfoxyNames) lines.push(`      - ${yamlStr(name)}`);
-    lines.push('  - name: "AUTO"');
-    lines.push('    type: url-test');
-    lines.push('    url: "https://www.gstatic.com/generate_204"');
-    lines.push('    interval: 300');
-    lines.push('    tolerance: 50');
-    lines.push('    proxies:');
-    for (const name of generalProxyNames) lines.push(`      - ${yamlStr(name)}`);
+    for (const target of ipfoxyGroups.topCandidates) lines.push(`      - ${yamlStr(target)}`);
+    lines.push(...ipfoxyGroups.extraGroupLines);
+    appendGeneralAutoGroups(lines, generalProxyNames, generalHy2Names, generalVisionNames);
   } else if (hasGeneral) {
     lines.push('proxy-groups:');
     lines.push('  - name: "PROXY"');
     lines.push('    type: select');
     lines.push('    proxies:');
     lines.push('      - "AUTO"');
+    if (hasDualGeneralLayers) {
+      lines.push('      - "AUTO-HY2"');
+      lines.push('      - "AUTO-VISION"');
+    }
     for (const name of generalProxyNames) lines.push(`      - ${yamlStr(name)}`);
-    lines.push('  - name: "AUTO"');
-    lines.push('    type: url-test');
-    lines.push('    url: "https://www.gstatic.com/generate_204"');
-    lines.push('    interval: 300');
-    lines.push('    tolerance: 50');
-    lines.push('    proxies:');
-    for (const name of generalProxyNames) lines.push(`      - ${yamlStr(name)}`);
+    appendGeneralAutoGroups(lines, generalProxyNames, generalHy2Names, generalVisionNames);
   } else if (hasIpfoxy) {
     lines.push('proxy-groups:');
     lines.push('  - name: "PROXY"');
     lines.push('    type: select');
     lines.push('    proxies:');
     lines.push('      - "IPFOXY-AUTO"');
+    for (const sc of ipfoxyGroups.selectorShortcuts) lines.push(`      - ${yamlStr(sc)}`);
     for (const name of orderedIpfoxyNames) lines.push(`      - ${yamlStr(name)}`);
     lines.push('  - name: "IPFOXY-AUTO"');
     lines.push('    type: fallback');
-    lines.push('    url: "http://cp.cloudflare.com/generate_204"');
-    lines.push('    interval: 120');
+    lines.push(`    url: ${yamlStr(HEALTH_CHECK_URL)}`);
+    lines.push('    interval: 60');
+    lines.push('    lazy: false');
     lines.push('    proxies:');
-    for (const name of orderedIpfoxyNames) lines.push(`      - ${yamlStr(name)}`);
+    for (const target of ipfoxyGroups.topCandidates) lines.push(`      - ${yamlStr(target)}`);
+    lines.push(...ipfoxyGroups.extraGroupLines);
     lines.push('  - name: "CLAUDE"');
     lines.push('    type: select');
     lines.push('    proxies:');
     lines.push('      - "PROXY"');
+    for (const sc of ipfoxyGroups.selectorShortcuts) lines.push(`      - ${yamlStr(sc)}`);
     for (const name of orderedIpfoxyNames) lines.push(`      - ${yamlStr(name)}`);
   } else {
     lines.push('proxy-groups:');
@@ -198,8 +334,7 @@ function renderClashYaml(entries) {
   }
   if (hasGeneral || !hasIpfoxy) {
     lines.push('  - GEOSITE,cn,DIRECT');
-    lines.push('  - GEOIP,LAN,DIRECT');
-    lines.push('  - GEOIP,CN,DIRECT');
+    lines.push('  - GEOIP,CN,DIRECT,no-resolve');
     lines.push('  - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT');
   }
   lines.push('  - MATCH,PROXY');

@@ -436,10 +436,12 @@ try {
     assert.match(clashYaml, /type: vless/);
     assert.match(clashYaml, /public-key: "PUBKEY_NODE_2"/);
     assert.match(clashYaml, new RegExp(`uuid: "${alice.uuid}"`));
+    assert.match(clashYaml, /support-x25519mlkem768: true/);
     assert.match(clashYaml, /name: "US-Node-2-H2"/);
     assert.match(clashYaml, /network: grpc/);
     assert.match(clashYaml, /grpc-service-name: "grpc"/);
-    assert.match(clashYaml, /GEOIP,CN,DIRECT\n  - AND,\(\(NETWORK,UDP\),\(DST-PORT,443\)\),REJECT\n  - MATCH,PROXY/);
+    assert.match(clashYaml, /GEOIP,CN,DIRECT,no-resolve\n  - AND,\(\(NETWORK,UDP\),\(DST-PORT,443\)\),REJECT\n  - MATCH,PROXY/);
+    assert.equal((clashYaml.match(/GEOIP,LAN,DIRECT/g) || []).length, 1);
 
     // Check Bob's subscription: only Node1 (with agent-updated IP 34.3.104.200!)
     const bobSub = await call(`/sub/${bob.sub_token}?format=raw`);
@@ -526,6 +528,7 @@ try {
       role: 'ipfoxy',
       private: true,
       staticIp: '3.1.134.85',
+      staticIpv6: '2406:da18:1b7d:7700:f5b3:fa62:825:414d',
       limitGiB: 1000,
     });
     env.VPN_CLIENT_CONFIG_10 = JSON.stringify({
@@ -545,6 +548,37 @@ try {
       hy2_up: '10 Mbps',
       hy2_down: '20 Mbps',
     });
+    env.GCP_NODE_13_META = JSON.stringify({
+      id: 'aws_sg',
+      name: 'AWS 1 · 新加坡直出 · 2TB',
+      tag: 'AWS-新加坡-直出',
+      private: true,
+      staticIp: '3.1.134.85',
+      staticIpv6: '2406:da18:1b7d:7700:f5b3:fa62:825:414d',
+      limitGiB: 2048,
+    });
+    env.VPN_CLIENT_CONFIG_13 = JSON.stringify({
+      port: 8443,
+      flow: 'xtls-rprx-vision',
+      fp: 'chrome',
+      sni: 'itunes.apple.com',
+      public_key: 'AWS_SG_PUB',
+      short_id: '1234abcd',
+      hy2_port: 28444,
+      hy2_password: 'aws-hy2-pass',
+      hy2_sni: 'www.bing.com',
+    });
+    env.GCP_NODE_15_META = JSON.stringify({
+      id: 'ipfoxy4',
+      name: '家宽 4 · AWS 东京 · IPFoxy',
+      tag: 'AWS-东京-家宽',
+      role: 'ipfoxy',
+      private: true,
+      staticIp: '57.181.233.122',
+      staticIpv6: '2406:da14:9d:8b00:fa3e:9f96:609c:7587',
+      limitGiB: 2048,
+    });
+    env.VPN_CLIENT_CONFIG_15 = env.VPN_CLIENT_CONFIG_10;
 
     const call = makeCall(env);
     const login = await loginAsAdmin(call, env.ADMIN_PASSWORD);
@@ -566,7 +600,7 @@ try {
     assert.doesNotMatch(sub1, /AWS-新加坡-家宽/);
     assert.doesNotMatch(sub1, /CLAUDE/);
 
-    // 2. Owner user with BOTH node1 + ipfoxy1 gets CLAUDE group (Claude domains only) and PROXY = general GCP
+    // 2. Owner user with general (node1 + aws_sg) + ipfoxy (SG + JP) gets layered AUTO (AUTO-HY2 -> AUTO-VISION) and layered CLAUDE-AUTO (家宽-新加坡 -> 家宽-东京)
     const u2Res = await call('/api/users', {
       method: 'POST',
       headers: authHeaders,
@@ -575,7 +609,9 @@ try {
         quotas: [
           { node_id: 'node1', enabled: true },
           { node_id: 'node2', enabled: false },
+          { node_id: 'aws_sg', enabled: true },
           { node_id: 'ipfoxy1', enabled: true },
+          { node_id: 'ipfoxy4', enabled: true },
         ],
       }),
     });
@@ -584,16 +620,22 @@ try {
     assert.match(sub2, /name: "AWS-新加坡-家宽-Vision"/);
     assert.match(sub2, /name: "AWS-新加坡-家宽-Hy2"/);
     assert.match(sub2, /type: hysteria2/);
+    assert.match(sub2, /name: "AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "AUTO-HY2"\n      - "AUTO-VISION"/);
+    assert.match(sub2, /name: "AUTO-HY2"\n    type: url-test/);
+    assert.match(sub2, /name: "AUTO-VISION"\n    type: url-test/);
     assert.match(sub2, /name: "CLAUDE"/);
-    assert.match(sub2, /name: "CLAUDE-AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"/);
+    assert.match(sub2, /name: "CLAUDE-AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "家宽-新加坡"\n      - "家宽-东京"/);
+    assert.match(sub2, /name: "家宽-新加坡"\n    type: fallback[\s\S]*?- "家宽-新加坡-Hy2"\n      - "家宽-新加坡-Vision"/);
+    assert.match(sub2, /name: "家宽-新加坡-Hy2"\n    type: url-test/);
     assert.match(sub2, /DOMAIN-SUFFIX,claude\.ai,CLAUDE/);
     assert.match(sub2, /DOMAIN-SUFFIX,anthropic\.com,CLAUDE/);
     assert.match(sub2, /GEOSITE,cn,DIRECT/);
-    assert.match(sub2, /GEOIP,LAN,DIRECT\n/);
-    assert.match(sub2, /GEOIP,CN,DIRECT\n/);
+    assert.match(sub2, /GEOIP,LAN,DIRECT,no-resolve\n/);
+    assert.match(sub2, /GEOIP,CN,DIRECT,no-resolve\n/);
+    assert.equal((sub2.match(/GEOIP,LAN,DIRECT/g) || []).length, 1);
     assert.doesNotMatch(sub2, /openai\.com/);
 
-    // 3. Dedicated TikTok/Claude user with ONLY ipfoxy1 gets IPFOXY-AUTO fallback, NO GEOSITE/GEOIP CN DIRECT, NO UDP/443 REJECT
+    // 3. Dedicated TikTok/Claude user with ONLY ipfoxy1 + ipfoxy4 gets IPFOXY-AUTO (家宽-新加坡 -> 家宽-东京), NO GEOSITE/GEOIP CN DIRECT, NO UDP/443 REJECT
     const u3Res = await call('/api/users', {
       method: 'POST',
       headers: authHeaders,
@@ -603,13 +645,14 @@ try {
           { node_id: 'node1', enabled: false },
           { node_id: 'node2', enabled: false },
           { node_id: 'ipfoxy1', enabled: true },
+          { node_id: 'ipfoxy4', enabled: true },
         ],
       }),
     });
     const u3 = (await u3Res.json()).user;
     const sub3 = await (await call(`/sub/${u3.sub_token}?format=clash`, { headers: { 'cf-connecting-ip': '203.0.113.83' } })).text();
     assert.match(sub3, /name: "AWS-新加坡-家宽-Vision"/);
-    assert.match(sub3, /name: "IPFOXY-AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"/);
+    assert.match(sub3, /name: "IPFOXY-AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "家宽-新加坡"\n      - "家宽-东京"/);
     assert.doesNotMatch(sub3, /US-Node-1/);
     assert.doesNotMatch(sub3, /GEOSITE,cn,DIRECT/);
     assert.doesNotMatch(sub3, /GEOIP,CN,DIRECT/);
