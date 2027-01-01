@@ -34,7 +34,7 @@ function sortIpfoxyProxyNames(names) {
   return [...names].sort((a, b) => rank(a) - rank(b));
 }
 
-const HEALTH_CHECK_URL = 'http://cp.cloudflare.com/generate_204';
+const HEALTH_CHECK_URL = 'https://www.gstatic.com/generate_204';
 
 function isHy2ProxyName(name) {
   return /-Hy2(?:-v6)?$/i.test(name);

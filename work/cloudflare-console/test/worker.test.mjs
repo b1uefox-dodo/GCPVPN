@@ -620,11 +620,11 @@ try {
     assert.match(sub2, /name: "AWS-新加坡-家宽-Vision"/);
     assert.match(sub2, /name: "AWS-新加坡-家宽-Hy2"/);
     assert.match(sub2, /type: hysteria2/);
-    assert.match(sub2, /name: "AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "AUTO-HY2"\n      - "AUTO-VISION"/);
+    assert.match(sub2, /name: "AUTO"\n    type: fallback\n    url: "https:\/\/www\.gstatic\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "AUTO-HY2"\n      - "AUTO-VISION"/);
     assert.match(sub2, /name: "AUTO-HY2"\n    type: url-test/);
     assert.match(sub2, /name: "AUTO-VISION"\n    type: url-test/);
     assert.match(sub2, /name: "CLAUDE"/);
-    assert.match(sub2, /name: "CLAUDE-AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "家宽-新加坡"\n      - "家宽-东京"/);
+    assert.match(sub2, /name: "CLAUDE-AUTO"\n    type: fallback\n    url: "https:\/\/www\.gstatic\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "家宽-新加坡"\n      - "家宽-东京"/);
     assert.match(sub2, /name: "家宽-新加坡"\n    type: fallback[\s\S]*?- "家宽-新加坡-Hy2"\n      - "家宽-新加坡-Vision"/);
     assert.match(sub2, /name: "家宽-新加坡-Hy2"\n    type: url-test/);
     assert.match(sub2, /DOMAIN-SUFFIX,claude\.ai,CLAUDE/);
@@ -652,7 +652,7 @@ try {
     const u3 = (await u3Res.json()).user;
     const sub3 = await (await call(`/sub/${u3.sub_token}?format=clash`, { headers: { 'cf-connecting-ip': '203.0.113.83' } })).text();
     assert.match(sub3, /name: "AWS-新加坡-家宽-Vision"/);
-    assert.match(sub3, /name: "IPFOXY-AUTO"\n    type: fallback\n    url: "http:\/\/cp\.cloudflare\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "家宽-新加坡"\n      - "家宽-东京"/);
+    assert.match(sub3, /name: "IPFOXY-AUTO"\n    type: fallback\n    url: "https:\/\/www\.gstatic\.com\/generate_204"\n    interval: 60\n    lazy: false\n    proxies:\n      - "家宽-新加坡"\n      - "家宽-东京"/);
     assert.doesNotMatch(sub3, /US-Node-1/);
     assert.doesNotMatch(sub3, /GEOSITE,cn,DIRECT/);
     assert.doesNotMatch(sub3, /GEOIP,CN,DIRECT/);
